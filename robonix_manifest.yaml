@@ -63,7 +63,7 @@ system:
 #   sudo setfacl -m u:$USER:rw /dev/ttyUSB0
 primitive:
   - name: inspire_hand
-    url: https://github.com/HustWolfzzb/primitive-inspire-rh56-hand-rbnx
+    url: https://github.com/syswonder/primitive-inspire-rh56-hand-rbnx
     branch: main
     config:
       # CH340 USB serial device of the RH56 hand.

@@ -35,7 +35,7 @@ manifest 不再引用。
 
 | Section | 名称 | 来源 |
 |---|---|---|
-| `primitive` | `inspire_hand` | [primitive-inspire-rh56-hand-rbnx](https://github.com/HustWolfzzb/primitive-inspire-rh56-hand-rbnx) |
+| `primitive` | `inspire_hand` | [primitive-inspire-rh56-hand-rbnx](https://github.com/syswonder/primitive-inspire-rh56-hand-rbnx) |
 | `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/HustWolfzzb/skill-hand-gesture-rbnx)（[syswonder/skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) 的维护 fork） |
 
 primitive 拥有 USB 串口，提供全部 9 条 `robonix/primitive/hand/*` 契约（info、

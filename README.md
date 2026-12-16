@@ -39,7 +39,7 @@ Manifest order is boot order. The names below match `- name:` in
 
 | Section | Name | Source |
 |---|---|---|
-| `primitive` | `inspire_hand` | [primitive-inspire-rh56-hand-rbnx](https://github.com/HustWolfzzb/primitive-inspire-rh56-hand-rbnx) |
+| `primitive` | `inspire_hand` | [primitive-inspire-rh56-hand-rbnx](https://github.com/syswonder/primitive-inspire-rh56-hand-rbnx) |
 | `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/HustWolfzzb/skill-hand-gesture-rbnx) — maintained fork of [syswonder/skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) |
 
 The primitive owns the USB serial port and serves all nine
