@@ -11,10 +11,10 @@ Following the `robot-linkerbot-linker_hand_o6` convention, this repository is
 the deployment **assembly**: `robonix_manifest.yaml` lists every package to
 bring up with its runtime config, `soma.yaml` + `urdf/` are the body
 description served by `robonix-soma`, and `.env.example` is the LLM credential
-template. Unlike O6, the hand primitive and the vendored skill currently live
-in-tree under `primitives/` and `skills/` and are referenced by `path:` so the
-deployment builds offline; move them to their own repos and switch to `url:`
-when publishing them separately.
+template. Like O6, the hand primitive and the skill are fetched from their own
+package repositories by `url:` and built into `rbnx-boot/cache/`. The old
+in-tree copies under `primitives/` and `skills/` are retained only for
+rollback and are no longer referenced by the manifest.
 
 ---
 
@@ -39,19 +39,21 @@ Manifest order is boot order. The names below match `- name:` in
 
 | Section | Name | Source |
 |---|---|---|
-| `primitive` | `inspire_hand` | `./primitives/inspire_hand` (in-tree) |
-| `skill` | `hand_gesture` | `./skills/hand_gesture` (in-tree, vendored from [skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx)) |
+| `primitive` | `inspire_hand` | [primitive-inspire-rh56-hand-rbnx](https://github.com/HustWolfzzb/primitive-inspire-rh56-hand-rbnx) |
+| `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/HustWolfzzb/skill-hand-gesture-rbnx) — maintained fork of [syswonder/skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) |
 
 The primitive owns the USB serial port and serves all nine
 `robonix/primitive/hand/*` contracts (info, move_finger, move_joint, per-axis /
 per-finger speed & torque limits, state streams). The RH56 Modbus RTU backend is
 vendored inside it, so a build needs no vendor SDK download.
 
-The skill is a **standalone, generic package**, reused from
-`syswonder/skill-hand-gesture-rbnx` with current-package adaptations. Nothing
-in it is tied to a particular robot: it is a pure consumer that discovers the
-primitive through atlas, reads the axis order from `hand/info` at activation,
-and drives a 6-axis dance vector. It exposes one MCP tool
+The skill is a **standalone, generic package**: a maintained fork of
+`syswonder/skill-hand-gesture-rbnx` adapted to current package conventions
+(the legacy upstream manifest has no `transport:` declaration and relies on a
+machine-specific conda build). Nothing in it is tied to a particular robot: it
+is a pure consumer that discovers the primitive through atlas, reads the axis
+order from `hand/info` at activation, and drives a 6-axis dance vector. It
+exposes one MCP tool
 `robonix/skill/hand_gesture/gesture_dance` (`duration_s`, default 3 s, max
 30 s), stays `INACTIVE` after boot, and is activated just-in-time on its first
 MCP call.
@@ -97,7 +99,8 @@ no privileges.
 ### 5.2 Manifest knobs
 
 Everything tunable is in `robonix_manifest.yaml` under the `inspire_hand`
-`config:` block (see also `primitives/inspire_hand/config.spec`):
+`config:` block (see also `config.spec` in
+`primitive-inspire-rh56-hand-rbnx`):
 
 - `port` — serial device, default `/dev/ttyUSB0`.
 - `baudrate` / `slave_id` — default `115200` / `1` (RH56 fixed).
@@ -137,7 +140,7 @@ primitive's `axis_angle_ranges` consistent for each body.
 ### 6.1 Per-session bring-up
 
 ```bash
-rbnx build -f robonix_manifest.yaml     # build primitive + skill (venv, deps, codegen)
+rbnx build -f robonix_manifest.yaml     # fetch + build primitive + skill (venv, deps, codegen)
 rbnx boot  -f robonix_manifest.yaml     # bring up the stack, until Ctrl-C
 ```
 
@@ -145,8 +148,8 @@ Then, in another shell:
 
 ```bash
 rbnx caps -v                # every capability and its provider state
-rbnx validate ./primitives/inspire_hand
-rbnx validate ./skills/hand_gesture
+# Package repos validate from their own roots: `rbnx validate .`
+# in primitive-inspire-rh56-hand-rbnx and skill-hand-gesture-rbnx.
 rbnx inspect
 rbnx logs -t inspire_hand
 rbnx shutdown -f robonix_manifest.yaml
@@ -178,10 +181,13 @@ the motion test and the calibrated limits for this body.
 
 ### 6.4 After changing a package
 
-The in-tree packages are rebuilt in place; force a clean rebuild if needed:
+`url:` packages are cloned into `rbnx-boot/cache/<repo-name>/`. After changing
+a package's `branch:`/tag or its published contents, force a re-clone and
+clean rebuild (stop the stack first — `rbnx clean -f` also clears runtime
+state):
 
 ```bash
-rbnx clean -f robonix_manifest.yaml
+rbnx clean -f robonix_manifest.yaml --cache
 rbnx build -f robonix_manifest.yaml
 ```
 
@@ -223,16 +229,17 @@ robot-inspire-rh56/
 │   ├── meshes/right/                # visual/collision STL meshes
 │   ├── LICENSE.rh56dfx_description  # upstream MIT license (CAD/mesh provenance)
 │   └── README.md                    # URDF provenance, joint tree, ranges
-├── primitives/
-│   └── inspire_hand/                # hand primitive package (9 hand contracts)
-├── skills/
-│   └── hand_gesture/                # vendored generic 6-axis dance skill
+├── primitives/                      # legacy in-tree copy (rollback only; not referenced)
+├── skills/                          # legacy in-tree copy (rollback only; not referenced)
 ├── services/                        # empty (.gitkeep)
 ├── config/                          # empty (.gitkeep)
 └── assets/                          # empty (.gitkeep; optional robot.jpg preview)
 ```
 
 `rbnx-boot/`, `rbnx-build/`, `logs/` and `processes.json` are git-ignored.
+`primitives/` and `skills/` are kept temporarily so the earlier `path:` layout
+can be restored; remove them in a follow-up commit once the standalone repos
+are published and verified.
 
 ---
 
@@ -282,10 +289,11 @@ registers take the same gram values.
 
 ## 12. Licensing and provenance
 
-- Repository and hand primitive: **MulanPSL-2.0** (see [LICENSE](./LICENSE) and
-  `primitives/inspire_hand/LICENSE`).
-- Vendored `skills/hand_gesture`: **MulanPSL-2.0**, from
-  `syswonder/skill-hand-gesture-rbnx` (see `skills/hand_gesture/LICENSE`).
+- Repository: **MulanPSL-2.0** (see [LICENSE](./LICENSE)).
+- Hand primitive `primitive-inspire-rh56-hand-rbnx`: **MulanPSL-2.0** (see its
+  `LICENSE`).
+- Skill `skill-hand-gesture-rbnx`: **MulanPSL-2.0**, maintained fork of
+  `syswonder/skill-hand-gesture-rbnx` (see its `LICENSE`).
 - URDF and STL meshes: adapted from `ookkshirsagar/rh56dfx_description` (MIT,
   see `urdf/LICENSE.rh56dfx_description`); the STL meshes remain subject to
   Inspire Robotics' terms of use.

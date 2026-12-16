@@ -9,9 +9,9 @@ Modbus RTU）——独立灵巧手，无机械臂、无移动底盘、无相机�
 参照 `robot-linkerbot-linker_hand_o6` 的做法，本仓库是部署**装配仓库**：
 `robonix_manifest.yaml` 列出要启动的全部软件包及运行配置，`soma.yaml` + `urdf/`
 是 `robonix-soma` 提供、pilot 使用的本体描述，`.env.example` 是 LLM 凭据模板。
-与 O6 不同的是，手部 primitive 和 vendored 的 skill 目前直接放在仓库内的
-`primitives/`、`skills/` 下并用 `path:` 引用，以便离线构建；如要单独发布，可拆到
-各自仓库并改用 `url:`。
+与 O6 一样，手部 primitive 和 skill 通过 `url:` 从各自软件包仓库拉取并构建到
+`rbnx-boot/cache/`。仓库内旧的 `primitives/`、`skills/` 副本仅为回退保留，
+manifest 不再引用。
 
 ---
 
@@ -35,16 +35,17 @@ Modbus RTU）——独立灵巧手，无机械臂、无移动底盘、无相机�
 
 | Section | 名称 | 来源 |
 |---|---|---|
-| `primitive` | `inspire_hand` | `./primitives/inspire_hand`（仓库内） |
-| `skill` | `hand_gesture` | `./skills/hand_gesture`（仓库内，vendored 自 [skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx)） |
+| `primitive` | `inspire_hand` | [primitive-inspire-rh56-hand-rbnx](https://github.com/HustWolfzzb/primitive-inspire-rh56-hand-rbnx) |
+| `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/HustWolfzzb/skill-hand-gesture-rbnx)（[syswonder/skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) 的维护 fork） |
 
 primitive 拥有 USB 串口，提供全部 9 条 `robonix/primitive/hand/*` 契约（info、
 move_finger、move_joint、单轴/单指速度与力矩限位、状态流）。RH56 的 Modbus RTU
 后端已 vendor 在包内，构建无需下载厂商 SDK。
 
-skill 是**独立通用包**，复用自 `syswonder/skill-hand-gesture-rbnx` 并按当前包
-规范做了适配。它不绑定任何特定机器人：作为纯消费者通过 atlas 发现 primitive，
-在激活时从 `hand/info` 读取轴顺序，驱动 6 轴舞蹈向量。它暴露一个 MCP 工具
+skill 是**独立通用包**：`syswonder/skill-hand-gesture-rbnx` 的维护 fork，按当前
+包规范做了适配（上游旧 manifest 未声明 `transport:` 且依赖特定机器的 conda
+构建）。它不绑定任何特定机器人：作为纯消费者通过 atlas 发现 primitive，在激活
+时从 `hand/info` 读取轴顺序，驱动 6 轴舞蹈向量。它暴露一个 MCP 工具
 `robonix/skill/hand_gesture/gesture_dance`（`duration_s`，默认 3 s，上限 30 s），
 boot 后保持 `INACTIVE`，首次 MCP 调用时才即时激活。
 
@@ -86,7 +87,7 @@ primitive 自身不提权。
 ### 5.2 清单参数
 
 可调项都在 `robonix_manifest.yaml` 的 `inspire_hand` `config:` 块中（详见
-`primitives/inspire_hand/config.spec`）：
+`primitive-inspire-rh56-hand-rbnx` 的 `config.spec`）：
 
 - `port` — 串口设备，默认 `/dev/ttyUSB0`。
 - `baudrate` / `slave_id` — 默认 `115200` / `1`（RH56 固定）。
@@ -122,7 +123,7 @@ primitive 配置标定，而不是改代码：
 ### 6.1 每次会话启动
 
 ```bash
-rbnx build -f robonix_manifest.yaml     # 构建 primitive + skill（venv、依赖、codegen）
+rbnx build -f robonix_manifest.yaml     # 拉取并构建 primitive + skill（venv、依赖、codegen）
 rbnx boot  -f robonix_manifest.yaml     # 启动整套栈，直到 Ctrl-C
 ```
 
@@ -130,8 +131,8 @@ rbnx boot  -f robonix_manifest.yaml     # 启动整套栈，直到 Ctrl-C
 
 ```bash
 rbnx caps -v                # 查看所有能力及其 provider 状态
-rbnx validate ./primitives/inspire_hand
-rbnx validate ./skills/hand_gesture
+# 软件包仓库各自在根目录运行 `rbnx validate .`：
+# primitive-inspire-rh56-hand-rbnx / skill-hand-gesture-rbnx
 rbnx inspect
 rbnx logs -t inspire_hand
 rbnx shutdown -f robonix_manifest.yaml
@@ -161,10 +162,11 @@ rbnx shutdown -f robonix_manifest.no-motion.yaml
 
 ### 6.4 修改软件包后
 
-仓库内的包原地重建；需要时强制清理重建：
+`url:` 软件包会克隆到 `rbnx-boot/cache/<仓库名>/`。修改 `branch:`/tag 或包内容
+后，强制重新拉取并清理重建（先停栈——`rbnx clean -f` 会同时清运行状态）：
 
 ```bash
-rbnx clean -f robonix_manifest.yaml
+rbnx clean -f robonix_manifest.yaml --cache
 rbnx build -f robonix_manifest.yaml
 ```
 
@@ -203,16 +205,16 @@ robot-inspire-rh56/
 │   ├── meshes/right/                # 视觉/碰撞 STL 网格
 │   ├── LICENSE.rh56dfx_description  # 上游 MIT 许可证（CAD/网格来源）
 │   └── README.md                    # URDF 来源、关节树、范围
-├── primitives/
-│   └── inspire_hand/                # 手部 primitive 包（9 个 hand 契约）
-├── skills/
-│   └── hand_gesture/                # vendored 通用 6 轴手指舞技能
+├── primitives/                      # 旧的仓库内副本（仅回退用，manifest 不再引用）
+├── skills/                          # 旧的仓库内副本（仅回退用，manifest 不再引用）
 ├── services/                        # 空（.gitkeep）
 ├── config/                          # 空（.gitkeep）
 └── assets/                          # 空（.gitkeep；可选 robot.jpg 预览图）
 ```
 
 `rbnx-boot/`、`rbnx-build/`、`logs/`、`processes.json` 已 git 忽略。
+`primitives/`、`skills/` 暂时保留，便于回退到旧的 `path:` 布局；独立仓库发布验证
+后再用单独提交删除。
 
 ---
 
@@ -257,9 +259,10 @@ robot-inspire-rh56/
 
 ## 12. 许可与来源
 
-- 仓库与手部 primitive：**MulanPSL-2.0**（见 [LICENSE](./LICENSE) 和
-  `primitives/inspire_hand/LICENSE`）。
-- vendored `skills/hand_gesture`：**MulanPSL-2.0**，来自
-  `syswonder/skill-hand-gesture-rbnx`（见 `skills/hand_gesture/LICENSE`）。
+- 部署仓库：**MulanPSL-2.0**（见 [LICENSE](./LICENSE)）。
+- 手部 primitive `primitive-inspire-rh56-hand-rbnx`：**MulanPSL-2.0**（见其
+  `LICENSE`）。
+- 技能 `skill-hand-gesture-rbnx`：**MulanPSL-2.0**，`syswonder/skill-hand-gesture-rbnx`
+  的维护 fork（见其 `LICENSE`）。
 - URDF 与 STL 网格：改编自 `ookkshirsagar/rh56dfx_description`（MIT，见
   `urdf/LICENSE.rh56dfx_description`）；STL 网格仍受因时机器人使用条款约束。

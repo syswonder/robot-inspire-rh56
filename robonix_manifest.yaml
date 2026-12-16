@@ -52,9 +52,10 @@ system:
     log: info
 
 # ── Hardware primitives ──────────────────────────────────────────────
-# One primitive: the hand itself. It owns the USB serial port and is the only
-# thing in this deployment that touches hardware. The RH56 Modbus RTU backend is
-# vendored into the package, so `rbnx build` needs no vendor SDK download.
+# One primitive: the hand itself, fetched from its own package repository. It
+# owns the USB serial port and is the only thing in this deployment that
+# touches hardware. The RH56 Modbus RTU backend is vendored into the package,
+# so `rbnx build` needs no vendor SDK download.
 #
 # Serial permissions: the primitive runs as the current user and needs r/w on
 # the CH340 device (/dev/ttyUSB0). Add the user to `dialout` (permanent) or
@@ -62,7 +63,8 @@ system:
 #   sudo setfacl -m u:$USER:rw /dev/ttyUSB0
 primitive:
   - name: inspire_hand
-    path: ./primitives/inspire_hand
+    url: https://github.com/HustWolfzzb/primitive-inspire-rh56-hand-rbnx
+    branch: main
     config:
       # CH340 USB serial device of the RH56 hand.
       port: /dev/ttyUSB0
@@ -92,16 +94,18 @@ primitive:
       #   index_bend: [900, 100]      # soft-travel restriction
 
 # ── Skills ───────────────────────────────────────────────────────────
-# hand_gesture: generic six-axis finger-dance skill, reused from
-# https://github.com/syswonder/skill-hand-gesture-rbnx (vendored under
-# ./skills/hand_gesture with current-package adaptations). One MCP tool
-# (gesture_dance); consumes only inspire_hand (hand/info + hand/move_joint)
-# over gRPC; no tunable config. The skill stays INACTIVE after boot and is
-# activated just-in-time on its first MCP call. Operator confirmation is
-# required before invoking it on the real hand.
+# hand_gesture: generic six-axis finger-dance skill, fetched from its own
+# package repository (a maintained fork of
+# https://github.com/syswonder/skill-hand-gesture-rbnx adapted to current
+# package conventions). One MCP tool (gesture_dance); consumes only
+# inspire_hand (hand/info + hand/move_joint) over gRPC; no tunable config.
+# The skill stays INACTIVE after boot and is activated just-in-time on its
+# first MCP call. Operator confirmation is required before invoking it on the
+# real hand.
 service: []
 
 skill:
   - name: hand_gesture
-    path: ./skills/hand_gesture
+    url: https://github.com/HustWolfzzb/skill-hand-gesture-rbnx
+    branch: main
     config: {}
