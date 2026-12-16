@@ -16,6 +16,13 @@ in-tree under `primitives/` and `skills/` and are referenced by `path:` so the
 deployment builds offline; move them to their own repos and switch to `url:`
 when publishing them separately.
 
+## Demo
+
+[![Finger dance demo](./assets/robot.jpg)](./assets/demo.mp4)
+
+Short clip recorded on the physical RH56 hand: [assets/demo.mp4](./assets/demo.mp4)
+(3.3 s, H.264, no audio).
+
 ---
 
 ## 1. What it can do
@@ -229,7 +236,7 @@ robot-inspire-rh56/
 │   └── hand_gesture/                # vendored generic 6-axis dance skill
 ├── services/                        # empty (.gitkeep)
 ├── config/                          # empty (.gitkeep)
-└── assets/                          # empty (.gitkeep; optional robot.jpg preview)
+└── assets/                          # robot.jpg (catalog preview) + demo.mp4 (demo clip)
 ```
 
 `rbnx-boot/`, `rbnx-build/`, `logs/` and `processes.json` are git-ignored.
