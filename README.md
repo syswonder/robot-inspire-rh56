@@ -16,6 +16,13 @@ package repositories by `url:` and built into `rbnx-boot/cache/`. The old
 in-tree copies under `primitives/` and `skills/` are retained only for
 rollback and are no longer referenced by the manifest.
 
+## Demo
+
+[![Finger dance demo](./assets/robot.jpg)](./assets/demo.mp4)
+
+Short clip recorded on the physical RH56 hand: [assets/demo.mp4](./assets/demo.mp4)
+(3.3 s, H.264, no audio).
+
 ---
 
 ## 1. What it can do
@@ -233,7 +240,7 @@ robot-inspire-rh56/
 ├── skills/                          # legacy in-tree copy (rollback only; not referenced)
 ├── services/                        # empty (.gitkeep)
 ├── config/                          # empty (.gitkeep)
-└── assets/                          # empty (.gitkeep; optional robot.jpg preview)
+└── assets/                          # robot.jpg (catalog preview) + demo.mp4 (demo clip)
 ```
 
 `rbnx-boot/`, `rbnx-build/`, `logs/` and `processes.json` are git-ignored.

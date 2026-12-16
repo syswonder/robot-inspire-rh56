@@ -13,6 +13,12 @@ Modbus RTU）——独立灵巧手，无机械臂、无移动底盘、无相机�
 `rbnx-boot/cache/`。仓库内旧的 `primitives/`、`skills/` 副本仅为回退保留，
 manifest 不再引用。
 
+## 演示
+
+[![手指舞演示](./assets/robot.jpg)](./assets/demo.mp4)
+
+实机 RH56 灵巧手手指舞短视频：[assets/demo.mp4](./assets/demo.mp4)（3.3 秒，H.264，无音轨）。
+
 ---
 
 ## 1. 能做什么
@@ -209,7 +215,7 @@ robot-inspire-rh56/
 ├── skills/                          # 旧的仓库内副本（仅回退用，manifest 不再引用）
 ├── services/                        # 空（.gitkeep）
 ├── config/                          # 空（.gitkeep）
-└── assets/                          # 空（.gitkeep；可选 robot.jpg 预览图）
+└── assets/                          # robot.jpg（目录预览图）+ demo.mp4（演示视频）
 ```
 
 `rbnx-boot/`、`rbnx-build/`、`logs/`、`processes.json` 已 git 忽略。
