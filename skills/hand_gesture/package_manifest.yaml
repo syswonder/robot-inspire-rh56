@@ -1,0 +1,46 @@
+# Generic six-axis dexterous-hand finger "dance" skill.
+#
+# Vendored (behavior-preserving) copy of syswonder/skill-hand-gesture-rbnx
+# (MulanPSL-2.0), updated to the current Robonix package conventions:
+#   - capabilities declare their transport (mcp),
+#   - the shared lifecycle Driver (robonix/lifecycle/driver) is auto-provided
+#     by the framework, so the legacy namespace-local driver toml was removed,
+#   - the package is self-contained: scripts/build.sh creates its own uv venv
+#     and runs rbnx codegen instead of depending on a machine-specific conda env.
+#
+# The skill is a pure consumer: it discovers the hand primitive through atlas
+# and drives it over gRPC (hand/info + hand/move_joint). It reads the axis
+# order from hand/info at activation, so the same 6-axis dance vector maps onto
+# any hand primitive exposing the six-axis layout (thumb bend, thumb oppose,
+# index, middle, ring, pinky) — including Inspire RH56 (`inspire_hand`).
+manifestVersion: 1
+
+package:
+  name: robonix.skill.hand_gesture
+  version: 0.1.0
+  description: Make a six-axis dexterous hand perform a finger "dance" — a rhythmic open/close wiggle across all fingers for a given duration. One MCP tool; consumes any six-axis hand primitive over gRPC.
+  tags: [skill, gesture, dance, hand, six-axis, inspire, rh56]
+  maintainers:
+    - Felix <xi.lifeng@qq.com>
+    - zzb <1184827350@qq.com>
+  license: MulanPSL-2.0
+
+build: bash scripts/build.sh
+start: bash scripts/start.sh
+
+# Package-local contract: this skill owns its interface (it IS the new
+# capability). Codegen (--mcp) emits the typed Request/Response classes from
+# ./capabilities/lib/hand_gesture/srv/GestureDance.srv into
+# rbnx-build/codegen/robonix_mcp_types/hand_gesture_mcp.
+#
+# The shared lifecycle Driver is auto-provided by the framework (omitted here).
+capabilities:
+  - name: robonix/skill/hand_gesture/gesture_dance
+    transport: mcp
+
+# Upstream hardware capabilities the skill consumes at runtime (discovered via
+# atlas). The hand primitive owns the hardware; the skill only drives it over
+# gRPC.
+depends:
+  - name: robonix/primitive/hand/move_joint
+  - name: robonix/primitive/hand/info

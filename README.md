@@ -1,0 +1,291 @@
+# robot-inspire-rh56
+
+*[中文版](./README_CN.md)*
+
+Robonix deployment for a **standalone Inspire Robots (因时机器人) RH56**
+five-finger dexterous hand (six axes, USB serial Modbus RTU) — no arm, no mobile
+base, no camera. The hand performs a finger "dance" on voice or text command
+through pilot.
+
+Following the `robot-linkerbot-linker_hand_o6` convention, this repository is
+the deployment **assembly**: `robonix_manifest.yaml` lists every package to
+bring up with its runtime config, `soma.yaml` + `urdf/` are the body
+description served by `robonix-soma`, and `.env.example` is the LLM credential
+template. Unlike O6, the hand primitive and the vendored skill currently live
+in-tree under `primitives/` and `skills/` and are referenced by `path:` so the
+deployment builds offline; move them to their own repos and switch to `url:`
+when publishing them separately.
+
+---
+
+## 1. What it can do
+
+| Capability | Tool | Example request |
+|---|---|---|
+| Finger dance | `gesture_dance` | "跳个舞" / "wiggle your fingers for 5 seconds" |
+| Per-axis position / speed / torque | the hand primitive's contracts | (programmatic) |
+| Read axis state | `state_joint` / `state_finger` streams | (programmatic) |
+
+It cannot reach, lift, move or see anything: there is no arm and no camera in
+this deployment. `soma.yaml`'s `cannot_do` states this explicitly so pilot does
+not attempt object manipulation.
+
+---
+
+## 2. Package roster
+
+Manifest order is boot order. The names below match `- name:` in
+`robonix_manifest.yaml`, which is also what `rbnx caps` displays.
+
+| Section | Name | Source |
+|---|---|---|
+| `primitive` | `inspire_hand` | `./primitives/inspire_hand` (in-tree) |
+| `skill` | `hand_gesture` | `./skills/hand_gesture` (in-tree, vendored from [skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx)) |
+
+The primitive owns the USB serial port and serves all nine
+`robonix/primitive/hand/*` contracts (info, move_finger, move_joint, per-axis /
+per-finger speed & torque limits, state streams). The RH56 Modbus RTU backend is
+vendored inside it, so a build needs no vendor SDK download.
+
+The skill is a **standalone, generic package**, reused from
+`syswonder/skill-hand-gesture-rbnx` with current-package adaptations. Nothing
+in it is tied to a particular robot: it is a pure consumer that discovers the
+primitive through atlas, reads the axis order from `hand/info` at activation,
+and drives a 6-axis dance vector. It exposes one MCP tool
+`robonix/skill/hand_gesture/gesture_dance` (`duration_s`, default 3 s, max
+30 s), stays `INACTIVE` after boot, and is activated just-in-time on its first
+MCP call.
+
+---
+
+## 3. Deployment facts
+
+| Item | Value |
+|---|---|
+| Compute platform | Linux `x86_64`, native (no Docker/ROS 2 required); validated with `rbnx 1.1.0` (71b85571) and local `robonix` source tree |
+| Hardware | Inspire Robots RH56 non-tactile five-finger hand, six axes; CH340 USB serial `/dev/ttyUSB0`, Modbus RTU 115200 8N1, slave 1. No arm, base, camera, lidar or IMU |
+| Coordinate frames | Root `hand_base_link` from `urdf/inspire_rh56_right.urdf`; trees `thumb_base_link→thumb_link→thumb_3→thumb_4`, `{index,middle,ring,pinky}_link→*_2`, plus `palm_link` and fixed pad/fingertip links. No `base_link`/`odom` (bench-mounted hand). Single frame source: Soma `get_urdf` → client Vitals (no ROS 2 TF) |
+| Safety boundary | Serial access requires `dialout`/ACL; per-axis normalized `[0,1]` contract validation (no clamping), raw travel calibrated via `axis_angle_ranges`; force ceiling `init_force_g=200` g, `max_force_g=1000` g, `max_speed_raw=1000`; `on_init`/`on_shutdown` never write `ANGLE_SET`; no autonomous motion or watchdog commands (the hand stays at its last commanded pose); the hand has no hardware e-stop input — cut power/unplug to stop it; first real-hand motion test needs operator confirmation |
+
+---
+
+## 4. Prerequisites
+
+- **Hardware**: an Inspire RH56 hand on a CH340 USB-serial adapter, plugged in
+  as `/dev/ttyUSB0` and writable by the current user (`dialout` group or an ACL):
+  `ls -l /dev/ttyUSB0`. If not, add the user to `dialout` or run
+  `sudo setfacl -m u:$USER:rw /dev/ttyUSB0`.
+- **`robonix-cli`** (`rbnx`, validated with 1.1.0) on `PATH`, with the robonix
+  source tree registered (`rbnx setup`).
+- **`uv`** on `PATH` for the package venvs (deps installed from the TUNA mirror
+  by default; override `UV_INDEX_URL` if needed).
+- **An LLM endpoint** for pilot. Copy `.env.example` → `.env` and fill
+  `VLM_BASE_URL` / `VLM_API_KEY` / `VLM_MODEL`. No image input is needed — this
+  deployment has no camera, so the model is only a text planner.
+
+---
+
+## 5. Configuration — what to check before running
+
+### 5.1 Serial device and permissions
+
+The RH56 runs fixed **115200 8N1, Modbus RTU, slave address 1** on the CH340
+device. Shut down any other controller on the serial port first — a vendor GUI
+or another driver holding `/dev/ttyUSB0` makes init fail. The primitive raises
+no privileges.
+
+### 5.2 Manifest knobs
+
+Everything tunable is in `robonix_manifest.yaml` under the `inspire_hand`
+`config:` block (see also `primitives/inspire_hand/config.spec`):
+
+- `port` — serial device, default `/dev/ttyUSB0`.
+- `baudrate` / `slave_id` — default `115200` / `1` (RH56 fixed).
+- `publish_rate_hz` — state stream poll rate, default `10.0`.
+- `init_force_g` — conservative `FORCE_SET` ceiling (g) applied at init for
+  collision protection, default `200` (`null` leaves the hand's current value).
+- `max_force_g` / `max_speed_raw` — raw ceilings for normalized torque / speed
+  limits (`1.0 → ceiling`).
+- `read_timeout_s` — serial read window, default `0.5`.
+- `axis_angle_ranges` — per-axis raw travel endpoints, default bend axes
+  `[1000, 0]`, `thumb_rotate` `[0, 1000]`.
+
+The skill takes no config (`config: {}`) — the dance duration is a per-call
+argument.
+
+### 5.3 Per-body limits
+
+Every physical body (left vs right hand, RH56 variant, any unit whose thumb
+rotation direction or travel differs) is calibrated through primitive config,
+not code changes:
+
+- `axis_angle_ranges`: per-axis raw `ANGLE_SET` endpoints `[raw_at_0, raw_at_1]`
+  (0..1000) — shrink travel to set soft mechanical limits, flip polarity, or
+  match a unit's calibration. `thumb_rotate` direction must be confirmed on the
+  physical unit.
+- `max_force_g` / `max_speed_raw`: raw ceilings for normalized torque / speed
+  limits.
+- `init_force_g`: conservative `FORCE_SET` ceiling applied at init.
+
+Keep `urdf/inspire_rh56_right.urdf` limits, `soma.yaml` components and the
+primitive's `axis_angle_ranges` consistent for each body.
+
+---
+
+## 6. Build and run
+
+### 6.1 Per-session bring-up
+
+```bash
+rbnx build -f robonix_manifest.yaml     # build primitive + skill (venv, deps, codegen)
+rbnx boot  -f robonix_manifest.yaml     # bring up the stack, until Ctrl-C
+```
+
+Then, in another shell:
+
+```bash
+rbnx caps -v                # every capability and its provider state
+rbnx validate ./primitives/inspire_hand
+rbnx validate ./skills/hand_gesture
+rbnx inspect
+rbnx logs -t inspire_hand
+rbnx shutdown -f robonix_manifest.yaml
+```
+
+`rbnx build` summary must show `Failed: 0`, `Skipped: 0`, `Built == Total`.
+
+### 6.2 No-motion acceptance
+
+`robonix_manifest.no-motion.yaml` is the same system without the `inspire_hand`
+primitive — it boots without opening the serial port or touching the hand:
+
+```bash
+rbnx boot -v -f robonix_manifest.no-motion.yaml
+rbnx caps -v
+rbnx inspect
+rbnx shutdown -f robonix_manifest.no-motion.yaml
+```
+
+### 6.3 Full deployment
+
+`rbnx boot -v -f robonix_manifest.yaml` touches the serial port: init reads
+registers and applies the 200 g `FORCE_SET` ceiling, but does **not** write
+`ANGLE_SET` and does not move the hand.
+
+Do **not** issue `move_joint` / `move_finger` / `set_*_limits` or invoke the
+generic hand skill against the physical hand until the operator has confirmed
+the motion test and the calibrated limits for this body.
+
+### 6.4 After changing a package
+
+The in-tree packages are rebuilt in place; force a clean rebuild if needed:
+
+```bash
+rbnx clean -f robonix_manifest.yaml
+rbnx build -f robonix_manifest.yaml
+```
+
+---
+
+## 7. Body model
+
+`soma.yaml` describes a single body part — the hand — rooted at
+`hand_base_link`, with the six actuated axes and the nine contracts exported by
+the `inspire_hand` primitive instance. It is served verbatim to pilot as LLM body
+context.
+
+`urdf/inspire_rh56_right.urdf` is a standalone right-hand mesh model adapted
+from [`ookkshirsagar/rh56dfx_description`](https://github.com/ookkshirsagar/rh56dfx_description)
+(MIT; meshes derived from Inspire Robotics CAD): 6 actuated joints with
+mechanically coupled `<mimic>` distal links (12 revolute total), renamed to the
+primitive/soma axis names, with the optional wrist removed. 35 links, 34 joints,
+70 STL mesh references (~25 MB). See [urdf/README.md](./urdf/README.md) for the
+joint tree, ranges and provenance.
+
+No footprint is declared in `soma.yaml`: this is not a mobile body and there is
+no drivable base. The standalone `hand_base_link` is the only root of the
+coordinate tree.
+
+---
+
+## 8. Repository layout
+
+```
+robot-inspire-rh56/
+├── robonix_manifest.yaml            # what to deploy, and with what config
+├── robonix_manifest.no-motion.yaml  # same system without the hand primitive
+├── soma.yaml                        # body model served to pilot
+├── LICENSE                          # MulanPSL-2.0
+├── .env.example                     # LLM endpoint credential template
+├── README.md / README_CN.md         # this file / Chinese version
+├── urdf/
+│   ├── inspire_rh56_right.urdf      # standalone right hand, root hand_base_link
+│   ├── meshes/right/                # visual/collision STL meshes
+│   ├── LICENSE.rh56dfx_description  # upstream MIT license (CAD/mesh provenance)
+│   └── README.md                    # URDF provenance, joint tree, ranges
+├── primitives/
+│   └── inspire_hand/                # hand primitive package (9 hand contracts)
+├── skills/
+│   └── hand_gesture/                # vendored generic 6-axis dance skill
+├── services/                        # empty (.gitkeep)
+├── config/                          # empty (.gitkeep)
+└── assets/                          # empty (.gitkeep; optional robot.jpg preview)
+```
+
+`rbnx-boot/`, `rbnx-build/`, `logs/` and `processes.json` are git-ignored.
+
+---
+
+## 9. Units
+
+Every hand value is normalized to **[0, 1]** per axis: position `0` = open /
+extended and `1` = closed / flexed (`thumb_rotate`: `0` = neutral, `1` = full
+opposition); speed and torque limits `0` = min and `1` = max. The RH56 firmware's
+raw `ANGLE_SET` (`0` = flexed, `1000` = open) — and per-body limits via
+`axis_angle_ranges` — are converted inside the primitive package. Force values
+in config (`init_force_g`, `max_force_g`) are in grams; the raw `FORCE_SET`
+registers take the same gram values.
+
+---
+
+## 10. Safety
+
+- `on_init` never writes `ANGLE_SET`; the hand pose is not changed by boot.
+- `on_shutdown` only stops polling and closes the serial port — it does not
+  command any motion.
+- `init_force_g=200` clamps all six axes' `FORCE_SET` to 200 g at init for
+  collision protection (original value 500 g, `259` on thumb rotate). 100 g was
+  tested first and stalled the pinky on large bends from fully open; 200 g was
+  validated on all six axes, including a full 0..1 finger dance.
+- Contract violations are rejected (`ok=false`, message), never clamped.
+- The hand has no hardware e-stop input: cut power / unplug to stop it. Secure
+  the hand before the first run; a dance moves all five fingers at once.
+- Keep hands and objects clear of the fingers while the stack is running.
+- Operator confirmation is required before reusing the skill or running motion
+  tests on the real hand.
+
+---
+
+## 11. Troubleshooting
+
+| Symptom                     | Likely cause                                                                 | Fix                                                                                       |
+|-----------------------------|------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------|
+| `/dev/ttyUSB0` missing or permission denied | Hand unplugged, wrong device, or user lacks dialout/ACL                      | Check `ls -l /dev/ttyUSB0`; add user to `dialout` or `sudo setfacl -m u:$USER:rw /dev/ttyUSB0` |
+| Primitive init fails / no register response | Another process (vendor GUI, old stack, another driver) holds the serial port | Stop the other controller; confirm with `fuser /dev/ttyUSB0`                               |
+| Pinky stalls on large bends from fully open | `init_force_g` too low (100 g was tested and stalled)                        | Keep `init_force_g: 200` (validated on all six axes) or raise cautiously                   |
+| `hand_gesture` stays INACTIVE after boot | Expected — skill activates lazily on first MCP call                          | Call the tool via pilot/client; no action needed                                           |
+| `unknown contract: robonix/skill/hand_gesture/gesture_dance` | Skill package not declared in the deployment manifest when atlas started | Keep `skill:` entry in `robonix_manifest.yaml` and restart the stack                      |
+| Hand model missing in client Vitals | Deployment `system.soma.robot_yaml` not pointing at this repo's `soma.yaml`  | Point `system.soma.robot_yaml` at `robot-inspire-rh56/soma.yaml` and restart               |
+| Boot reports fewer components / port conflict | Orphaned processes from an earlier stack                                    | `rbnx shutdown -f robonix_manifest.yaml`, check `ss -ltnp` for ports, then reboot          |
+
+---
+
+## 12. Licensing and provenance
+
+- Repository and hand primitive: **MulanPSL-2.0** (see [LICENSE](./LICENSE) and
+  `primitives/inspire_hand/LICENSE`).
+- Vendored `skills/hand_gesture`: **MulanPSL-2.0**, from
+  `syswonder/skill-hand-gesture-rbnx` (see `skills/hand_gesture/LICENSE`).
+- URDF and STL meshes: adapted from `ookkshirsagar/rh56dfx_description` (MIT,
+  see `urdf/LICENSE.rh56dfx_description`); the STL meshes remain subject to
+  Inspire Robotics' terms of use.

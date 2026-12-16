@@ -1,0 +1,62 @@
+# No-motion acceptance manifest: everything in robonix_manifest.yaml EXCEPT the
+# hardware primitive (inspire_hand). Use this to verify that Atlas, Soma (body
+# description + URDF), Vitals, Executor and Pilot come up cleanly without
+# opening the serial port or moving the hand.
+#
+#   rbnx build  -f robonix_manifest.no-motion.yaml
+#   rbnx boot -v -f robonix_manifest.no-motion.yaml
+#   rbnx caps -v
+#   rbnx inspect
+#   rbnx shutdown -f robonix_manifest.no-motion.yaml
+manifestVersion: 1
+name: robot-inspire-rh56
+
+catalog:
+  name: robonix.robot.inspire.rh56
+  version: 0.1.0
+  description: Inspire Robots RH56 standalone dexterous-hand deployment (six axes over Modbus RTU / USB serial).
+  license: MulanPSL-2.0
+  tags:
+    - robot
+    - deploy
+    - inspire
+    - rh56
+    - dexterous-hand
+    - hand
+  maintainers:
+    - zzb <1184827350@qq.com>
+
+env:
+  LOG: "INFO"
+
+system:
+  atlas:
+    listen: 127.0.0.1:50051
+    log: info
+  chronos: {}
+  executor:
+    listen: 127.0.0.1:50061
+    log: info
+  soma:
+    robot_yaml: ./soma.yaml
+    log: info
+  pilot:
+    listen: 127.0.0.1:50071
+    log: info
+    vlm:
+      upstream: ${VLM_BASE_URL}
+      api_key: ${VLM_API_KEY}
+      model: ${VLM_MODEL}
+      api_format: openai
+  liaison:
+    listen: 0.0.0.0:50081
+    log: info
+  vitals:
+    listen: 127.0.0.1:50093
+    log: info
+
+primitive: []
+
+service: []
+
+skill: []
