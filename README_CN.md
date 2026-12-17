@@ -15,8 +15,9 @@ manifest 不再引用。
 
 ## 演示
 
-[![手指舞演示](./assets/robot.jpg)](./assets/demo.mp4)
+[![Inspire RH56 灵巧手](./assets/robot.jpg)](./assets/demo.mp4)
 
+因时 RH56 灵巧手产品图（因时机器人官方产品图，见 [assets/README.md](./assets/README.md)）。
 实机 RH56 灵巧手手指舞短视频：[assets/demo.mp4](./assets/demo.mp4)（3.3 秒，H.264，无音轨）。
 
 ---
@@ -272,3 +273,7 @@ robot-inspire-rh56/
   `syswonder/skill-hand-gesture-rbnx`（见其 `LICENSE`）。
 - URDF 与 STL 网格：改编自 `ookkshirsagar/rh56dfx_description`（MIT，见
   `urdf/LICENSE.rh56dfx_description`）；STL 网格仍受因时机器人使用条款约束。
+- `assets/robot.jpg`：因时机器人官方 RH56 产品图（裁剪自
+  [RH56BFX04.jpg](https://inspire-robots.com/tu/lqs/RH56BFX/RH56BFX04.jpg) 第一张小图）；
+  版权归因时机器人所有，仅作产品预览，不适用 MulanPSL-2.0。`assets/demo.mp4`
+  为本机实拍。

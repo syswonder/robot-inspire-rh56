@@ -18,10 +18,11 @@ rollback and are no longer referenced by the manifest.
 
 ## Demo
 
-[![Finger dance demo](./assets/robot.jpg)](./assets/demo.mp4)
+[![Inspire RH56 dexterous hand](./assets/robot.jpg)](./assets/demo.mp4)
 
-Short clip recorded on the physical RH56 hand: [assets/demo.mp4](./assets/demo.mp4)
-(3.3 s, H.264, no audio).
+Product image of the Inspire RH56 hand (official Inspire Robots product image, see
+[assets/README.md](./assets/README.md)). Short clip recorded on the physical RH56
+hand: [assets/demo.mp4](./assets/demo.mp4) (3.3 s, H.264, no audio).
 
 ---
 
@@ -303,3 +304,7 @@ registers take the same gram values.
 - URDF and STL meshes: adapted from `ookkshirsagar/rh56dfx_description` (MIT,
   see `urdf/LICENSE.rh56dfx_description`); the STL meshes remain subject to
   Inspire Robotics' terms of use.
+- `assets/robot.jpg`: official Inspire Robots RH56 product image (first panel
+  cropped from [RH56BFX04.jpg](https://inspire-robots.com/tu/lqs/RH56BFX/RH56BFX04.jpg));
+  copyright Inspire Robots, included as a product preview and not covered by
+  MulanPSL-2.0. `assets/demo.mp4` was recorded on our unit.
