@@ -2,10 +2,10 @@
 
 *[中文版](./README_CN.md)*
 
-Robonix deployment for a **standalone Inspire Robots (因时机器人) RH56**
-five-finger dexterous hand (six axes, USB serial Modbus RTU) — no arm, no mobile
-base, no camera. The hand performs a finger "dance" on voice or text command
-through pilot.
+Robonix deployment for a **standalone Inspire Robots (因时机器人) RH56DFX-2R**
+five-finger dexterous hand (right hand, six axes, USB serial Modbus RTU) — no
+arm, no mobile base, no camera. The hand performs a finger "dance" on voice or
+text command through pilot.
 
 Following the `robot-linkerbot-linker_hand_o6` convention, this repository is
 the deployment **assembly**: `robonix_manifest.yaml` lists every package to
@@ -18,11 +18,12 @@ rollback and are no longer referenced by the manifest.
 
 ## Demo
 
-[![Inspire RH56 dexterous hand](./assets/robot.jpg)](./assets/demo.mp4)
+[![Inspire RH56DFX-2R dexterous hand](./assets/robot.jpg)](./assets/demo.mp4)
 
-Product image of the Inspire RH56 hand (official Inspire Robots product image, see
-[assets/README.md](./assets/README.md)). Short clip recorded on the physical RH56
-hand: [assets/demo.mp4](./assets/demo.mp4) (3.3 s, H.264, no audio).
+Product image of the Inspire RH56DFX-2R hand (official Inspire Robots RH56DFX
+series image, see [assets/README.md](./assets/README.md)). Short clip recorded
+on the physical RH56DFX-2R hand: [assets/demo.mp4](./assets/demo.mp4)
+(3.3 s, H.264, no audio).
 
 ---
 
@@ -72,7 +73,7 @@ MCP call.
 | Item | Value |
 |---|---|
 | Compute platform | Linux `x86_64`, native (no Docker/ROS 2 required); validated with `rbnx 1.1.0` (71b85571) and local `robonix` source tree |
-| Hardware | Inspire Robots RH56 non-tactile five-finger hand, six axes; CH340 USB serial `/dev/ttyUSB0`, Modbus RTU 115200 8N1, slave 1. No arm, base, camera, lidar or IMU |
+| Hardware | Inspire Robots RH56DFX-2R (right hand, no wrist, non-tactile) five-finger hand, six axes; CH340 USB serial `/dev/ttyUSB0`, Modbus RTU 115200 8N1, slave 1. No arm, base, camera, lidar or IMU |
 | Coordinate frames | Root `hand_base_link` from `urdf/inspire_rh56_right.urdf`; trees `thumb_base_link→thumb_link→thumb_3→thumb_4`, `{index,middle,ring,pinky}_link→*_2`, plus `palm_link` and fixed pad/fingertip links. No `base_link`/`odom` (bench-mounted hand). Single frame source: Soma `get_urdf` → client Vitals (no ROS 2 TF) |
 | Safety boundary | Serial access requires `dialout`/ACL; per-axis normalized `[0,1]` contract validation (no clamping), raw travel calibrated via `axis_angle_ranges`; force ceiling `init_force_g=200` g, `max_force_g=1000` g, `max_speed_raw=1000`; `on_init`/`on_shutdown` never write `ANGLE_SET`; no autonomous motion or watchdog commands (the hand stays at its last commanded pose); the hand has no hardware e-stop input — cut power/unplug to stop it; first real-hand motion test needs operator confirmation |
 
@@ -304,7 +305,8 @@ registers take the same gram values.
 - URDF and STL meshes: adapted from `ookkshirsagar/rh56dfx_description` (MIT,
   see `urdf/LICENSE.rh56dfx_description`); the STL meshes remain subject to
   Inspire Robotics' terms of use.
-- `assets/robot.jpg`: official Inspire Robots RH56 product image (first panel
-  cropped from [RH56BFX04.jpg](https://inspire-robots.com/tu/lqs/RH56BFX/RH56BFX04.jpg));
+- `assets/robot.jpg`: official Inspire Robots RH56DFX series product image
+  (first panel cropped from
+  [RH56DFXbanner04.jpg](https://inspire-robots.com/tu/lqs/RH56DFX/RH56DFXbanner04.jpg));
   copyright Inspire Robots, included as a product preview and not covered by
-  MulanPSL-2.0. `assets/demo.mp4` was recorded on our unit.
+  MulanPSL-2.0. `assets/demo.mp4` was recorded on our RH56DFX-2R unit.

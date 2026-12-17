@@ -14,7 +14,7 @@ name: robot-inspire-rh56
 catalog:
   name: robonix.robot.inspire.rh56
   version: 0.1.0
-  description: Inspire Robots RH56 standalone dexterous-hand deployment (six axes over Modbus RTU / USB serial).
+  description: Inspire Robots RH56DFX-2R standalone dexterous-hand deployment (right hand, six axes over Modbus RTU / USB serial).
   license: MulanPSL-2.0
   tags:
     - robot

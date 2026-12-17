@@ -2,9 +2,9 @@
 
 *[English](./README.md)*
 
-因时机器人（Inspire Robots）RH56 五指灵巧手的 Robonix 部署仓库（6 轴，USB 串口
-Modbus RTU）——独立灵巧手，无机械臂、无移动底盘、无相机。通过 pilot 接收语音或
-文本指令完成手指“跳舞”。
+因时机器人（Inspire Robots）RH56DFX-2R 五指灵巧手（右手，6 轴，USB 串口
+Modbus RTU）的 Robonix 部署仓库——独立灵巧手，无机械臂、无移动底盘、无相机。
+通过 pilot 接收语音或文本指令完成手指“跳舞”。
 
 参照 `robot-linkerbot-linker_hand_o6` 的做法，本仓库是部署**装配仓库**：
 `robonix_manifest.yaml` 列出要启动的全部软件包及运行配置，`soma.yaml` + `urdf/`
@@ -15,10 +15,11 @@ manifest 不再引用。
 
 ## 演示
 
-[![Inspire RH56 灵巧手](./assets/robot.jpg)](./assets/demo.mp4)
+[![Inspire RH56DFX-2R 灵巧手](./assets/robot.jpg)](./assets/demo.mp4)
 
-因时 RH56 灵巧手产品图（因时机器人官方产品图，见 [assets/README.md](./assets/README.md)）。
-实机 RH56 灵巧手手指舞短视频：[assets/demo.mp4](./assets/demo.mp4)（3.3 秒，H.264，无音轨）。
+因时 RH56DFX-2R 灵巧手产品图（因时机器人官方 RH56DFX 系列图，见
+[assets/README.md](./assets/README.md)）。实机 RH56DFX-2R 灵巧手手指舞短视频：
+[assets/demo.mp4](./assets/demo.mp4)（3.3 秒，H.264，无音轨）。
 
 ---
 
@@ -63,7 +64,7 @@ boot 后保持 `INACTIVE`，首次 MCP 调用时才即时激活。
 | 项目 | 内容 |
 |---|---|
 | 计算平台 | Linux `x86_64`，原生运行（无需 Docker/ROS 2）；已验证：`rbnx 1.1.0`（71b85571）+ 本地 `robonix` 源码树 |
-| 硬件 | 因时机器人 RH56 非触觉五指灵巧手（6 轴）；CH340 USB 串口 `/dev/ttyUSB0`，Modbus RTU 115200 8N1，从站 1。无机械臂、底盘、相机、雷达、IMU |
+| 硬件 | 因时机器人 RH56DFX-2R（右手、无腕、非触觉）五指灵巧手（6 轴）；CH340 USB 串口 `/dev/ttyUSB0`，Modbus RTU 115200 8N1，从站 1。无机械臂、底盘、相机、雷达、IMU |
 | 坐标系 | 根 `hand_base_link`（`urdf/inspire_rh56_right.urdf`）；链 `thumb_base_link→thumb_link→thumb_3→thumb_4`、`{index,middle,ring,pinky}_link→*_2`，以及 `palm_link` 与固定指腹/指尖 links。无 `base_link`/`odom`（台式固定安装的手）。唯一坐标系来源：Soma `get_urdf` → client Vitals（无 ROS 2 TF） |
 | 安全边界 | 串口需 `dialout`/ACL 权限；六轴契约归一化 `[0,1]` 严格校验（不做 clamp），原始行程通过 `axis_angle_ranges` 标定；力上限 `init_force_g=200` g、`max_force_g=1000` g、`max_speed_raw=1000`；`on_init`/`on_shutdown` 不写 `ANGLE_SET`；无自主运动/看门狗指令（无新指令时手保持上次指令姿态）；手本体无硬件急停输入——需断电/拔线停止；首次真机运动测试需操作者确认 |
 
@@ -273,7 +274,7 @@ robot-inspire-rh56/
   `syswonder/skill-hand-gesture-rbnx`（见其 `LICENSE`）。
 - URDF 与 STL 网格：改编自 `ookkshirsagar/rh56dfx_description`（MIT，见
   `urdf/LICENSE.rh56dfx_description`）；STL 网格仍受因时机器人使用条款约束。
-- `assets/robot.jpg`：因时机器人官方 RH56 产品图（裁剪自
-  [RH56BFX04.jpg](https://inspire-robots.com/tu/lqs/RH56BFX/RH56BFX04.jpg) 第一张小图）；
-  版权归因时机器人所有，仅作产品预览，不适用 MulanPSL-2.0。`assets/demo.mp4`
-  为本机实拍。
+- `assets/robot.jpg`：因时机器人官方 RH56DFX 系列产品图（裁剪自
+  [RH56DFXbanner04.jpg](https://inspire-robots.com/tu/lqs/RH56DFX/RH56DFXbanner04.jpg)
+  第一张小图）；版权归因时机器人所有，仅作产品预览，不适用 MulanPSL-2.0。
+  `assets/demo.mp4` 为本机 RH56DFX-2R 实拍。
