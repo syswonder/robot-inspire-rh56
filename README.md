@@ -47,20 +47,19 @@ Manifest order is boot order. The names below match `- name:` in
 | Section | Name | Source |
 |---|---|---|
 | `primitive` | `inspire_hand` | [primitive-inspire-rh56-hand-rbnx](https://github.com/syswonder/primitive-inspire-rh56-hand-rbnx) |
-| `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/HustWolfzzb/skill-hand-gesture-rbnx) — maintained fork of [syswonder/skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) |
+| `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) |
 
 The primitive owns the USB serial port and serves all nine
 `robonix/primitive/hand/*` contracts (info, move_finger, move_joint, per-axis /
 per-finger speed & torque limits, state streams). The RH56 Modbus RTU backend is
 vendored inside it, so a build needs no vendor SDK download.
 
-The skill is a **standalone, generic package**: a maintained fork of
-`syswonder/skill-hand-gesture-rbnx` adapted to current package conventions
-(the legacy upstream manifest has no `transport:` declaration and relies on a
-machine-specific conda build). Nothing in it is tied to a particular robot: it
-is a pure consumer that discovers the primitive through atlas, reads the axis
-order from `hand/info` at activation, and drives a 6-axis dance vector. It
-exposes one MCP tool
+The skill is a **standalone, generic package** reused from
+`syswonder/skill-hand-gesture-rbnx` (adapted to current package conventions:
+`transport: mcp`, self-contained uv build). Nothing in it is tied to a
+particular robot: it is a pure consumer that discovers the primitive through
+atlas, reads the axis order from `hand/info` at activation, and drives a
+6-axis dance vector. It exposes one MCP tool
 `robonix/skill/hand_gesture/gesture_dance` (`duration_s`, default 3 s, max
 30 s), stays `INACTIVE` after boot, and is activated just-in-time on its first
 MCP call.
@@ -299,7 +298,7 @@ registers take the same gram values.
 - Repository: **MulanPSL-2.0** (see [LICENSE](./LICENSE)).
 - Hand primitive `primitive-inspire-rh56-hand-rbnx`: **MulanPSL-2.0** (see its
   `LICENSE`).
-- Skill `skill-hand-gesture-rbnx`: **MulanPSL-2.0**, maintained fork of
+- Skill `skill-hand-gesture-rbnx`: **MulanPSL-2.0**, from
   `syswonder/skill-hand-gesture-rbnx` (see its `LICENSE`).
 - URDF and STL meshes: adapted from `ookkshirsagar/rh56dfx_description` (MIT,
   see `urdf/LICENSE.rh56dfx_description`); the STL meshes remain subject to

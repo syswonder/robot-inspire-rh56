@@ -42,16 +42,16 @@ manifest 不再引用。
 | Section | 名称 | 来源 |
 |---|---|---|
 | `primitive` | `inspire_hand` | [primitive-inspire-rh56-hand-rbnx](https://github.com/syswonder/primitive-inspire-rh56-hand-rbnx) |
-| `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/HustWolfzzb/skill-hand-gesture-rbnx)（[syswonder/skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) 的维护 fork） |
+| `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) |
 
 primitive 拥有 USB 串口，提供全部 9 条 `robonix/primitive/hand/*` 契约（info、
 move_finger、move_joint、单轴/单指速度与力矩限位、状态流）。RH56 的 Modbus RTU
 后端已 vendor 在包内，构建无需下载厂商 SDK。
 
-skill 是**独立通用包**：`syswonder/skill-hand-gesture-rbnx` 的维护 fork，按当前
-包规范做了适配（上游旧 manifest 未声明 `transport:` 且依赖特定机器的 conda
-构建）。它不绑定任何特定机器人：作为纯消费者通过 atlas 发现 primitive，在激活
-时从 `hand/info` 读取轴顺序，驱动 6 轴舞蹈向量。它暴露一个 MCP 工具
+skill 是**独立通用包**，复用自 `syswonder/skill-hand-gesture-rbnx`（已按当前
+包规范适配：`transport: mcp`、自包含 uv 构建）。它不绑定任何特定机器人：作为
+纯消费者通过 atlas 发现 primitive，在激活时从 `hand/info` 读取轴顺序，驱动
+6 轴舞蹈向量。它暴露一个 MCP 工具
 `robonix/skill/hand_gesture/gesture_dance`（`duration_s`，默认 3 s，上限 30 s），
 boot 后保持 `INACTIVE`，首次 MCP 调用时才即时激活。
 
@@ -268,7 +268,7 @@ robot-inspire-rh56/
 - 部署仓库：**MulanPSL-2.0**（见 [LICENSE](./LICENSE)）。
 - 手部 primitive `primitive-inspire-rh56-hand-rbnx`：**MulanPSL-2.0**（见其
   `LICENSE`）。
-- 技能 `skill-hand-gesture-rbnx`：**MulanPSL-2.0**，`syswonder/skill-hand-gesture-rbnx`
-  的维护 fork（见其 `LICENSE`）。
+- 技能 `skill-hand-gesture-rbnx`：**MulanPSL-2.0**，来自
+  `syswonder/skill-hand-gesture-rbnx`（见其 `LICENSE`）。
 - URDF 与 STL 网格：改编自 `ookkshirsagar/rh56dfx_description`（MIT，见
   `urdf/LICENSE.rh56dfx_description`）；STL 网格仍受因时机器人使用条款约束。
