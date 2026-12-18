@@ -32,6 +32,7 @@ on the physical RH56DFX-2R hand: [assets/demo.mp4](./assets/demo.mp4)
 | Capability | Tool | Example request |
 |---|---|---|
 | Finger dance | `gesture_dance` | "跳个舞" / "wiggle your fingers for 5 seconds" |
+| Static gestures | `show_gesture` | "比个耶" / "握拳" / "指一下" / "张开手" |
 | Per-axis position / speed / torque | the hand primitive's contracts | (programmatic) |
 | Read axis state | `state_joint` / `state_finger` streams | (programmatic) |
 
@@ -50,6 +51,7 @@ Manifest order is boot order. The names below match `- name:` in
 |---|---|---|
 | `primitive` | `inspire_hand` | [primitive-inspire-rh56-hand-rbnx](https://github.com/syswonder/primitive-inspire-rh56-hand-rbnx) |
 | `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) |
+| `skill` | `hand_pose` | [skill-hand-pose-rbnx](https://github.com/syswonder/skill-hand-pose-rbnx) |
 
 The primitive owns the USB serial port and serves all nine
 `robonix/primitive/hand/*` contracts (info, move_finger, move_joint, per-axis /
@@ -65,6 +67,13 @@ atlas, reads the axis order from `hand/info` at activation, and drives a
 `robonix/skill/hand_gesture/gesture_dance` (`duration_s`, default 3 s, max
 30 s), stays `INACTIVE` after boot, and is activated just-in-time on its first
 MCP call.
+
+`hand_pose` is a second standalone generic package from
+`syswonder/skill-hand-pose-rbnx`. It exposes one MCP tool
+`robonix/skill/hand_pose/show_gesture` with nine conservative static poses
+(`open`, `fist`, `point`, `peace`, `three`, `thumbs_up`, `six`, `claw`,
+`relaxed`); each pose is held for `hold_s` (default 2 s, max 10 s) and the hand
+always returns to open.
 
 ---
 

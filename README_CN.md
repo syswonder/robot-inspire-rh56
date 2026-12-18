@@ -28,6 +28,7 @@ manifest 不再引用。
 | 能力 | 工具 | 示例指令 |
 |---|---|---|
 | 手指舞 | `gesture_dance` | “跳个舞” / “wiggle your fingers for 5 seconds” |
+| 静态手势 | `show_gesture` | “比个耶” / “握拳” / “指一下” / “张开手” |
 | 单轴位置 / 速度 / 力矩 | 手部 primitive 契约 | （编程调用） |
 | 读取轴状态 | `state_joint` / `state_finger` 流 | （编程调用） |
 
@@ -45,6 +46,7 @@ manifest 不再引用。
 |---|---|---|
 | `primitive` | `inspire_hand` | [primitive-inspire-rh56-hand-rbnx](https://github.com/syswonder/primitive-inspire-rh56-hand-rbnx) |
 | `skill` | `hand_gesture` | [skill-hand-gesture-rbnx](https://github.com/syswonder/skill-hand-gesture-rbnx) |
+| `skill` | `hand_pose` | [skill-hand-pose-rbnx](https://github.com/syswonder/skill-hand-pose-rbnx) |
 
 primitive 拥有 USB 串口，提供全部 9 条 `robonix/primitive/hand/*` 契约（info、
 move_finger、move_joint、单轴/单指速度与力矩限位、状态流）。RH56 的 Modbus RTU
@@ -56,6 +58,11 @@ skill 是**独立通用包**，复用自 `syswonder/skill-hand-gesture-rbnx`（�
 6 轴舞蹈向量。它暴露一个 MCP 工具
 `robonix/skill/hand_gesture/gesture_dance`（`duration_s`，默认 3 s，上限 30 s），
 boot 后保持 `INACTIVE`，首次 MCP 调用时才即时激活。
+
+`hand_pose` 是第二个独立通用包，来自 `syswonder/skill-hand-pose-rbnx`。它暴露
+一个 MCP 工具 `robonix/skill/hand_pose/show_gesture`，支持九个保守静态姿势
+（`open`、`fist`、`point`、`peace`、`three`、`thumbs_up`、`six`、`claw`、
+`relaxed`），每个姿势保持 `hold_s` 秒（默认 2 s，上限 10 s）后手回到张开。
 
 ---
 

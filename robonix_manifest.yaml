@@ -108,3 +108,13 @@ skill:
     url: https://github.com/syswonder/skill-hand-gesture-rbnx
     branch: main
     config: {}
+  # hand_pose: generic six-axis static-gesture skill, fetched from
+  # https://github.com/syswonder/skill-hand-pose-rbnx. One MCP tool
+  # (show_gesture) with nine conservative poses (open, fist, point, peace,
+  # three, thumbs_up, six, claw, relaxed), each held briefly then returning
+  # to open. Consumes only inspire_hand (hand/info + hand/move_joint) over
+  # gRPC; no tunable config. Stays INACTIVE until its first MCP call.
+  - name: hand_pose
+    url: https://github.com/syswonder/skill-hand-pose-rbnx
+    branch: main
+    config: {}
